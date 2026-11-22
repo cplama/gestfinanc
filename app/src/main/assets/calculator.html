@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://zxdmqewbcrtkirzgnqly.supabase.co; img-src data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAE · Carlos</title>
+<style>
+:root{color-scheme:light;--ink:#163331;--muted:#526b68;--accent:#087566;--paper:#f2f6f3}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:22px 18px 40px}.eyebrow{font-size:12px;font-weight:750;letter-spacing:2px;color:var(--accent)}h1{font-size:36px;line-height:1.15;margin:10px 0}h2{font-size:22px;margin:0 0 12px}p{margin:8px 0 16px}.sub,.help{color:var(--muted);font-size:14px}.card{background:white;padding:20px;border:1px solid #dce7e0;border-radius:20px;margin:18px 0}label{display:block;font-weight:650;margin:14px 0 6px}input,select,button{font:inherit}input,select{width:100%;min-height:52px;border:1px solid #a6bdb5;border-radius:10px;padding:10px 12px;color:var(--ink);background:#fff}input:focus,select:focus,button:focus-visible{outline:3px solid #b2e3cb;outline-offset:2px}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row>div{min-width:0}button{border:0;border-radius:12px;padding:14px 16px;min-height:50px;cursor:pointer;font-weight:650}.primary{background:var(--accent);color:white;width:100%;margin-top:18px}.secondary{background:#e1eee6;color:#17564b}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.hero{background:#123e36;color:white;border-radius:20px;padding:22px}.hero .big{font-size:46px;font-weight:750;line-height:1.15;overflow-wrap:anywhere;margin:8px 0}.hero p{color:#d5e9df;font-size:14px}.kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #e7ede8}.kv span{color:var(--muted)}.kv strong{text-align:right}.notice{padding:14px;background:#fff4d9;border-radius:12px;font-size:14px}.error{color:#9c2630;background:#ffeff0;padding:14px;border-radius:12px}details{margin-top:18px}summary{font-weight:650;cursor:pointer;padding:8px 0}li{margin:8px 0}ul{padding-left:22px}[hidden]{display:none!important}.result:focus{outline:none}.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:16px}.bar div:first-child{background:#087566}.bar div:last-child{background:#dfac54}footer{font-size:13px;color:var(--muted);margin-top:24px}@media(max-width:360px){main{padding:16px 12px}.card{padding:15px}.row{grid-template-columns:1fr}.hero .big{font-size:38px}}
+dialog{border:1px solid #a6bdb5;border-radius:20px;padding:22px;width:calc(100% - 32px);max-width:480px;color:var(--ink)}dialog::backdrop{background:#123e3699}.saved-title{overflow-wrap:anywhere}#saved-list article{border-top:1px solid #dce7e0;padding:18px 0}#saved-list h3{margin:0 0 4px}.delete{background:#ffeff0;color:#9c2630}</style></head><body><main>
+<div class="eyebrow">CARLOS · FINANZAS</div><h1>Tu préstamo,<br>en números.</h1><p class="sub">Calcula su TAE y lo que pagarás en total. Cálculo sin conexión. Historial en la nube opcional.</p>
+<button type="button" class="secondary" id="open-history">Resultados guardados (0)</button><details class="card" id="cloud-panel"><summary>Mi cuenta · gestfinanc</summary><p class="help">Inicia sesión para guardar una copia privada en Supabase. Sin sesión, los resultados se guardan solo en este móvil.</p><div id="cloud-login"><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="username"><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password"><div class="actions"><button type="button" class="secondary" id="cloud-signin">Entrar</button><button type="button" class="secondary" id="cloud-signup">Crear cuenta</button></div><p class="help">Al crear cuenta, confirma el correo y vuelve aquí para entrar. No usamos la contraseña de tu cuenta de Supabase: es una cuenta propia de esta app.</p></div><p id="cloud-status" role="status"></p><div id="cloud-actions" hidden><div class="actions"><button type="button" class="secondary" id="cloud-refresh">Ver resultados de la nube</button><button type="button" class="secondary" id="cloud-upload">Copiar historial local a mi cuenta</button><button type="button" class="secondary" id="cloud-signout">Cerrar sesión</button></div><p class="help">Las copias local y de la nube son independientes. Borrar una no borra la otra.</p></div><div id="cloud-list"></div></details><form id="form" novalidate><section class="card"><h2>Datos del préstamo</h2>
+<label for="mode">¿Qué dato tienes?</label><select id="mode"><option value="tin">Conozco el TIN anual</option><option value="payment">Conozco la cuota mensual</option></select>
+<label for="principal">Importe del préstamo (€)</label><input id="principal" inputmode="decimal" placeholder="Ej.: 10000" autocomplete="off"><div class="help">Capital antes de gastos. Escribe sin separadores de miles: 10000,50.</div>
+<div class="row"><div><label for="months">Plazo en meses</label><input id="months" inputmode="numeric" placeholder="Ej.: 60" autocomplete="off"></div><div id="tin-box"><label for="tin">TIN anual (%)</label><input id="tin" inputmode="decimal" placeholder="Ej.: 6" autocomplete="off"></div><div id="payment-box" hidden><label for="payment">Cuota del préstamo (€)</label><input id="payment" inputmode="decimal" placeholder="Ej.: 193,33" autocomplete="off"></div></div>
+<p class="help" id="mode-help">Tipo fijo y cuotas mensuales constantes. 5 años son 60 meses.</p>
+</section><section class="card"><h2>Comisiones y gastos</h2><p class="help">Introduce solo costes obligatorios para obtener el préstamo en esas condiciones. Déjalos a cero si no existen.</p>
+<label for="opening">Comisión de apertura (%)</label><input id="opening" inputmode="decimal" value="0" autocomplete="off">
+<label for="upfront">Otros gastos iniciales (€)</label><input id="upfront" inputmode="decimal" value="0" autocomplete="off"><div class="help">Pagados al inicio, no financiados. No repitas aquí la comisión de apertura.</div>
+<label for="monthly">Gastos obligatorios cada mes (€)</label><input id="monthly" inputmode="decimal" value="0" autocomplete="off"><div class="help">Por ejemplo, un seguro obligatorio cobrado mensualmente. No añadas importes ya incluidos en la cuota.</div>
+<p class="help">Para gastos anuales, financiados o pagos irregulares, este cálculo no es adecuado.</p>
+</section><div id="error" class="error" role="alert" hidden></div><button class="primary" type="submit">Calcular TAE</button><div class="actions"><button class="secondary" id="example" type="button">Cargar ejemplo</button><button class="secondary" id="clear" type="button">Limpiar</button></div></form>
+<section id="result" class="result" tabindex="-1" aria-live="polite" hidden>
+<div class="hero"><div>TAE estimada</div><div id="apr" class="big"></div><p>Coste anual equivalente según los datos introducidos.</p></div>
+<div class="card"><h2>Tu resumen</h2><div id="summary"></div><div class="bar" aria-hidden="true"><div id="principal-bar"></div><div id="cost-bar"></div></div><p class="help">Verde: capital · Amarillo: coste del préstamo</p></div>
+<p id="negative" class="notice" hidden>El resultado es negativo porque los pagos totales son inferiores al importe neto recibido. Revisa que no falten una cuota final u otros pagos.</p>
+<p class="notice">Estimación para cuotas mensuales iguales, primera cuota dentro de un mes y sin pago final adicional. El contrato puede tener fechas, redondeos o gastos distintos.</p>
+</section>
+<section class="card" id="history" tabindex="-1" hidden><h2>Resultados guardados</h2><p class="help">Guardados solo en este móvil. Borrar datos de la app o desinstalarla elimina el historial.</p><p id="history-status" role="status"></p><div id="saved-list"></div><button class="secondary" type="button" id="close-history">Volver al cálculo</button></section>
+<dialog id="save-dialog" aria-labelledby="save-title"><h2 id="save-title">¿Quieres guardar este resultado?</h2><p id="save-preview"></p><label for="save-name">Nombre (opcional)</label><input id="save-name" maxlength="80" placeholder="Ej.: Préstamo del coche"><p id="save-error" class="error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" id="save-yes">Guardar resultado</button><button type="button" class="secondary" id="save-no">Ahora no</button></div></dialog>
+<dialog id="cloud-upload-dialog" aria-labelledby="cloud-upload-title"><h2 id="cloud-upload-title">¿Copiar el historial local a tu cuenta?</h2><p id="cloud-upload-text"></p><div class="actions"><button type="button" class="secondary" id="cloud-upload-yes">Copiar resultados</button><button type="button" class="secondary" id="cloud-upload-no">Cancelar</button></div></dialog><dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">¿Borrar este resultado?</h2><p id="delete-name"></p><p id="delete-error" role="alert"></p><div class="actions"><button type="button" class="delete" id="delete-yes">Sí, borrar</button><button type="button" class="secondary" id="delete-no">Cancelar</button></div></dialog>
+<details class="card"><summary>Cómo se calcula</summary><p>La TAE incluye el efecto de las comisiones y los gastos que has indicado, no solo el interés nominal.</p><ul><li>Se recibe el capital una sola vez y se restan los gastos pagados al inicio.</li><li>En modo TIN, la cuota se calcula con amortización francesa: interés mensual = TIN / 12.</li><li>Se busca el tipo anual que iguala el importe neto recibido al valor actual de todas las mensualidades y gastos mensuales.</li><li>Se consideran 12 meses iguales por año, sin carencia, tipo variable, cuota final especial ni amortización anticipada.</li><li>Los cálculos mantienen los decimales; los importes se muestran redondeados a céntimos. Las cuotas reales redondeadas pueden cambiar ligeramente la TAE.</li></ul><p class="help">Si conoces la cuota, introduce únicamente la del préstamo y añade los costes mensuales que no estén incluidos. La app no puede comprobar si un gasto debe formar parte de la TAE legal de tu contrato.</p></details>
+<footer>Referencia metodológica: simulador de TAE del Banco de España y anexo I de la Ley 16/2011. App independiente, sin vinculación con el Banco de España. Con sesión iniciada se envía una copia de cada resultado que guardas a tu cuenta privada en Supabase (gestfinanc). Sin sesión, solo se guarda en este móvil. La contraseña y la sesión no se guardan al cerrar la app.</footer>
+</main><script>
+'use strict';
+// Pure financial functions: tested separately against analytical reference cases.
+function numberInput(raw,label,optional=false){
+ let s=String(raw).trim().replace(/[\s\u00a0€%]/g,'');
+ if(!s){if(optional)return 0;throw Error('Completa '+label+'.');}
+ if(s.includes(',')&&s.includes('.')){if(!/^\d{1,3}(\.\d{3})*,\d+$/.test(s))throw Error('Revisa '+label+'. Usa 10000,50 o 10000.50.');s=s.replace(/\./g,'').replace(',','.');}
+ else if(s.includes(',')){if(!/^\d+(,\d+)?$/.test(s))throw Error('Revisa '+label+'.');s=s.replace(',','.');}
+ if(/^\d{1,3}\.\d{3}$/.test(s)&&!String(raw).includes(','))throw Error('En '+label+', usa coma decimal y no separes los miles: 10000,50.');
+ if(!/^\d+(\.\d+)?$/.test(s))throw Error('Revisa '+label+'. Introduce un número positivo.');
+ const n=Number(s);if(!Number.isFinite(n))throw Error('Revisa '+label+'.');return n;
+}
+function computeLoan(d){
+ const {principal:p,months:n,tin,opening,upfront,monthly,mode}=d;
+ if(!Number.isFinite(p)||p<=0||p>1e9)throw Error('El importe debe ser mayor que 0 y no superar 1.000 millones de euros.');
+ if(!Number.isInteger(n)||n<1||n>600)throw Error('El plazo debe ser un número entero entre 1 y 600 meses.');
+ if(!['tin','payment'].includes(mode))throw Error('Selecciona un modo de cálculo.');
+ for(const x of [opening,upfront,monthly])if(!Number.isFinite(x)||x<0)throw Error('Los gastos no pueden ser negativos.');
+ if(opening>=100||monthly>1e6)throw Error('Revisa la comisión de apertura y los gastos mensuales.');
+ const fees=p*opening/100+upfront,net=p-fees;
+ if(net<=0)throw Error('Los gastos iniciales deben ser inferiores al capital del préstamo.');
+ let payment;
+ if(mode==='tin'){
+  if(!Number.isFinite(tin)||tin<0||tin>100)throw Error('El TIN debe estar entre 0 y 100 %.');
+  const r=tin/1200;payment=r===0?p/n:p*r/(-Math.expm1(-n*Math.log1p(r)));
+ }else{payment=d.payment;if(!Number.isFinite(payment)||payment<=0||payment>1e9)throw Error('Introduce una cuota mensual válida, mayor que 0.');}
+ const cash=payment+monthly;
+ // x = log(1 + monthly effective rate); discount without subtractive cancellation.
+ const pv=x=>{let sum=0;for(let k=1;k<=n;k++)sum+=cash*Math.exp(-x*k);return sum;};
+ let lo=-40,hi=40;
+ if(pv(lo)<net||pv(hi)>net)throw Error('Los datos dan un tipo fuera del rango de cálculo. Revísalos.');
+ for(let i=0;i<180;i++){const mid=(lo+hi)/2;if(pv(mid)>net)lo=mid;else hi=mid;}
+ let apr=Math.expm1(12*(lo+hi)/2);if(Math.abs(apr)<1e-12)apr=0;
+ const total=fees+cash*n,cost=total-p;
+ return {apr,payment,cash,fees,net,total,cost,interest:payment*n-p,monthlyTotal:monthly*n,principal:p,months:n};
+}
+const ids=['principal','months','tin','payment','opening','upfront','monthly'];
+const el=id=>document.getElementById(id);
+const euro=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+const percent=n=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n*100)+' %';
+function invalidate(){el('result').hidden=true;el('error').hidden=true;}
+function switchMode(){const known=el('mode').value==='payment';el('payment-box').hidden=!known;el('tin-box').hidden=known;el('mode-help').textContent=known?'La misma cuota todos los meses, sin una cuota final diferente. No dupliques gastos ya incluidos.':'Tipo fijo y cuotas mensuales constantes. 5 años son 60 meses.';invalidate();}
+el('mode').addEventListener('change',switchMode);
+ids.forEach(id=>el(id).addEventListener('input',invalidate));
+el('form').addEventListener('submit',event=>{event.preventDefault();invalidate();try{
+ const mode=el('mode').value;
+ const d={mode,principal:numberInput(el('principal').value,'el importe'),months:numberInput(el('months').value,'el plazo'),tin:mode==='tin'?numberInput(el('tin').value,'el TIN'):0,payment:mode==='payment'?numberInput(el('payment').value,'la cuota'):0,opening:numberInput(el('opening').value,'la comisión',true),upfront:numberInput(el('upfront').value,'los gastos iniciales',true),monthly:numberInput(el('monthly').value,'los gastos mensuales',true)};
+ const r=computeLoan(d);el('apr').textContent=percent(r.apr);
+ const rows=[['Cuota del préstamo',euro(r.payment)],['Pago mensual con gastos',euro(r.cash)],['Número de mensualidades',String(r.months)],['Gastos al inicio',euro(r.fees)],['Importe neto recibido',euro(r.net)],[mode==='tin'?'Intereses totales':'Cuotas menos capital',euro(r.interest)],['Gastos mensuales acumulados',euro(r.monthlyTotal)],['Total pagado, incluidos gastos',euro(r.total)],['Coste sobre el capital',euro(r.cost)]];
+ el('summary').replaceChildren();for(const [k,v] of rows){const row=document.createElement('div');row.className='kv';const label=document.createElement('span'),value=document.createElement('strong');label.textContent=k;value.textContent=v;row.append(label,value);el('summary').append(row);}
+ const fraction=Math.min(100,Math.max(0,r.principal/r.total*100));el('principal-bar').style.width=fraction+'%';el('cost-bar').style.width=(100-fraction)+'%';el('negative').hidden=r.apr>=0;el('result').hidden=false;el('result').focus();el('result').scrollIntoView({behavior:'smooth',block:'start'}); offerSave(d,r,rows);
+ }catch(error){el('error').textContent=error.message;el('error').hidden=false;el('error').scrollIntoView({behavior:'smooth',block:'center'});}});
+el('example').addEventListener('click',()=>{el('mode').value='tin';switchMode();Object.entries({principal:'10000',months:'60',tin:'6',payment:'',opening:'1',upfront:'50',monthly:'5'}).forEach(([id,v])=>el(id).value=v);el('error').textContent='Ejemplo cargado: pulsa Calcular TAE para ver el resultado.';el('error').hidden=false;});
+el('clear').addEventListener('click',()=>{el('form').reset();ids.forEach(id=>el(id).value=['opening','upfront','monthly'].includes(id)?'0':'');switchMode();el('principal').focus();});
+
+const STORAGE_KEY='carlos.tae.history.v1';
+let pendingSave=null, pendingDelete=null;
+function readSaved(){
+ const raw=localStorage.getItem(STORAGE_KEY);if(raw===null)return [];
+ const items=JSON.parse(raw);
+ if(!Array.isArray(items)||!items.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&x.data&&x.result&&Number.isFinite(x.result.apr)&&Number.isFinite(x.result.principal)&&Array.isArray(x.rows)&&x.rows.every(row=>Array.isArray(row)&&row.length===2&&row.every(v=>typeof v==='string'))))throw Error('Historial no válido');
+ return items;
+}
+function offerSave(data,result,rows){
+ pendingSave={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),date:new Date().toISOString(),data:{...data},result:{...result},rows:rows.map(x=>[...x])};
+ el('save-name').value='';el('save-error').hidden=true;el('save-yes').disabled=false;
+ el('save-preview').textContent=euro(data.principal)+' · '+data.months+' meses · TAE '+percent(result.apr)+(cloudSession?' · Se guardará en este móvil y en tu cuenta.':' · Se guardará solo en este móvil.');
+ el('save-dialog').showModal();
+}
+function historyCount(){try{el('open-history').textContent='Resultados guardados ('+readSaved().length+')';}catch(e){el('open-history').textContent='Consultar historial';}}
+function renderSaved(){
+ const list=el('saved-list');list.replaceChildren();el('history-status').textContent='';
+ let saved;try{saved=readSaved();}catch(e){el('history-status').textContent='No se puede leer el historial. Los datos existentes no se han modificado.';return;}
+ if(!saved.length)el('history-status').textContent='Todavía no has guardado ningún resultado.';
+ for(const entry of [...saved].reverse()){
+  const article=document.createElement('article'),title=document.createElement('h3'),date=document.createElement('p'),headline=document.createElement('p'),details=document.createElement('details'),summary=document.createElement('summary');
+  title.textContent=entry.name;title.className='saved-title';date.className='help';date.textContent=new Date(entry.date).toLocaleString('es-ES');headline.textContent='TAE '+percent(entry.result.apr)+' · '+euro(entry.result.principal)+' · '+entry.data.months+' meses';summary.textContent='Ver datos y resultado';details.append(summary);
+  const d=entry.data;
+  const inputs=[['Capital',euro(d.principal)],['Modo',d.mode==='tin'?'TIN anual: '+String(d.tin).replace('.',',')+' %':'Cuota conocida: '+euro(d.payment)],['Comisión de apertura',String(d.opening).replace('.',',')+' %'],['Otros gastos iniciales',euro(d.upfront)],['Gastos mensuales',euro(d.monthly)]];
+  for(const [name,value] of [...inputs,...entry.rows]){const row=document.createElement('div'),label=document.createElement('span'),strong=document.createElement('strong');row.className='kv';label.textContent=name;strong.textContent=value;row.append(label,strong);details.append(row);}
+  const remove=document.createElement('button');remove.type='button';remove.className='delete';remove.textContent='Borrar';remove.addEventListener('click',()=>{pendingDelete=entry.id;el('delete-name').textContent=entry.name;el('delete-error').textContent='';el('delete-dialog').showModal();});
+  article.append(title,date,headline,details,remove);list.append(article);
+ }
+ historyCount();
+}
+el('save-yes').addEventListener('click',()=>{
+ if(!pendingSave)return;
+ try{
+  const saved=readSaved();const entry={...pendingSave,name:el('save-name').value.trim()||'Préstamo · '+euro(pendingSave.data.principal)};
+  saved.push(entry);localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));pendingSave=null;el('save-dialog').close();historyCount();renderSaved();
+  el('history').hidden=false;el('history-status').textContent='Resultado guardado en este móvil.'; if(cloudSession) saveCloudCopy(entry);el('history').focus();el('history').scrollIntoView({behavior:'smooth'});
+ }catch(e){el('save-error').textContent='No se pudo guardar. Puede faltar espacio o no estar disponible el almacenamiento. Los resultados anteriores no se han borrado.';el('save-error').hidden=false;}
+});
+el('save-no').addEventListener('click',()=>{pendingSave=null;el('save-dialog').close();el('result').focus();});
+el('save-dialog').addEventListener('cancel',()=>{pendingSave=null;});
+el('open-history').addEventListener('click',()=>{renderSaved();el('history').hidden=false;el('history').focus();el('history').scrollIntoView({behavior:'smooth'});});
+el('close-history').addEventListener('click',()=>{el('history').hidden=true;el('open-history').focus();});
+el('delete-no').addEventListener('click',()=>{pendingDelete=null;el('delete-dialog').close();});
+el('delete-yes').addEventListener('click',()=>{if(!pendingDelete)return;try{const saved=readSaved().filter(x=>x.id!==pendingDelete);localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));pendingDelete=null;el('delete-dialog').close();renderSaved();el('history').focus();}catch(e){el('delete-error').textContent='No se pudo borrar el resultado. Inténtalo de nuevo.';}});
+historyCount();
+
+
+const CLOUD_URL='https://zxdmqewbcrtkirzgnqly.supabase.co';
+const CLOUD_KEY='sb_publishable_VZlHec398lGbKh58L0ljxA_HpzcYJ83';
+let cloudSession=null,cloudEpoch=0,cloudBusy=false;
+function cloudMessage(message){el('cloud-status').textContent=message;}
+function setCloudSession(session){cloudEpoch++;cloudSession=session;el('cloud-login').hidden=!!session;el('cloud-actions').hidden=!session;el('cloud-list').replaceChildren();el('cloud-password').value='';cloudMessage(session?'Conectado: '+session.user.email:'Sesión cerrada. Los resultados locales siguen en este móvil.');}
+async function cloudRequest(path,options={},session=cloudSession){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+ const response=await fetch(CLOUD_URL+path,{...options,signal:controller.signal,headers:{apikey:CLOUD_KEY,...(session?{Authorization:'Bearer '+session.access_token}:{}),'Content-Type':'application/json',...(options.headers||{})}});
+ const text=await response.text();let body;try{body=text?JSON.parse(text):null;}catch(e){throw Error('Respuesta no válida del servidor.');}
+ if(!response.ok){if(response.status===401)throw Error('La sesión ha caducado o el acceso no es válido. Cierra sesión y vuelve a entrar.');if(response.status===429)throw Error('Demasiados intentos. Espera unos minutos.');throw Error(path.startsWith('/auth/')?'No se pudo acceder. Revisa correo, contraseña y confirmación del correo.':'No se pudo completar la operación en la nube. Tu copia local se conserva.');}return body;
+ }catch(e){if(e.name==='AbortError')throw Error('La conexión ha tardado demasiado. Tu copia local se conserva.');throw e;}finally{clearTimeout(timer);}
+}
+async function authenticate(signup){
+ if(cloudBusy)return;const email=el('cloud-email').value.trim(),password=el('cloud-password').value;
+ if(!el('cloud-email').checkValidity()||!email||password.length<6){cloudMessage('Introduce un correo válido y una contraseña de al menos 6 caracteres.');return;}
+ cloudBusy=true;el('cloud-signin').disabled=true;el('cloud-signup').disabled=true;cloudMessage('Conectando…');
+ try{const body=await cloudRequest(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},null);
+ if(body&&body.access_token&&body.user){setCloudSession(body);await refreshCloud();}else{el('cloud-password').value='';cloudMessage('Revisa tu correo para confirmar la cuenta y después pulsa Entrar. Si el enlace termina en una página que no abre, vuelve a esta app e intenta entrar.');}
+ }catch(e){cloudMessage(e.message);}finally{cloudBusy=false;el('cloud-signin').disabled=false;el('cloud-signup').disabled=false;}
+}
+async function uploadEntries(entries,session){
+ if(!session)throw Error('Inicia sesión primero.');
+ for(let offset=0;offset<entries.length;offset+=50){const batch=entries.slice(offset,offset+50).map(entry=>({user_id:session.user.id,id:entry.id,name:entry.name.slice(0,100),calculated_at:entry.date,payload:entry}));
+ await cloudRequest('/rest/v1/tae_results?on_conflict=user_id,id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(batch)},session);}
+}
+async function saveCloudCopy(entry){const epoch=cloudEpoch,session=cloudSession;
+ try{await uploadEntries([entry],session);if(epoch!==cloudEpoch)return;cloudMessage('Resultado guardado en Supabase.');el('history-status').textContent='Guardado en este móvil y en Supabase.';}
+ catch(e){if(epoch!==cloudEpoch)return;cloudMessage(e.message);el('history-status').textContent='Guardado en el móvil. La copia en la nube ha fallado: usa «Copiar historial local a mi cuenta» para reintentar.';}
+}
+async function refreshCloud(){const epoch=cloudEpoch,session=cloudSession;if(!session)return;cloudMessage('Consultando tu historial…');
+ try{let records=[];for(let offset=0;;offset+=100){const batch=await cloudRequest('/rest/v1/tae_results?select=id,name,calculated_at,payload&order=calculated_at.desc,id.asc&limit=100&offset='+offset,{},session);if(epoch!==cloudEpoch)return;if(!Array.isArray(batch))throw Error('No se pudo leer el historial.');records.push(...batch);if(batch.length<100)break;}
+ el('cloud-list').replaceChildren();for(const record of records){
+ const card=document.createElement('article'),details=document.createElement('details'),summary=document.createElement('summary'),date=document.createElement('p');card.className='card';summary.textContent=record.name;date.className='help';date.textContent=new Date(record.calculated_at).toLocaleString('es-ES');details.append(summary,date);
+ const entry=record.payload;if(entry&&entry.result&&Number.isFinite(entry.result.apr)){const apr=document.createElement('p');apr.textContent='TAE estimada: '+percent(entry.result.apr);details.append(apr);}
+ if(entry&&Array.isArray(entry.rows))for(const pair of entry.rows){if(!Array.isArray(pair)||pair.length!==2)continue;const row=document.createElement('p');row.textContent=String(pair[0])+': '+String(pair[1]);details.append(row);}
+ const remove=document.createElement('button');remove.type='button';remove.className='delete';remove.textContent='Borrar copia de la nube';let armed=false;
+ remove.addEventListener('click',async()=>{if(!armed){armed=true;remove.textContent='Confirmar borrado de la nube';return;}remove.disabled=true;try{await cloudRequest('/rest/v1/tae_results?id=eq.'+encodeURIComponent(record.id),{method:'DELETE'},session);if(epoch!==cloudEpoch)return;await refreshCloud();}catch(e){if(epoch===cloudEpoch)cloudMessage(e.message);remove.disabled=false;}});
+ card.append(details,remove);el('cloud-list').append(card);}
+ cloudMessage(records.length+' resultados en tu cuenta · '+session.user.email);
+ }catch(e){if(epoch===cloudEpoch)cloudMessage(e.message);}
+}
+el('cloud-signin').addEventListener('click',()=>authenticate(false));el('cloud-signup').addEventListener('click',()=>authenticate(true));
+el('cloud-refresh').addEventListener('click',refreshCloud);
+el('cloud-signout').addEventListener('click',()=>{const previous=cloudSession;setCloudSession(null);if(previous)cloudRequest('/auth/v1/logout',{method:'POST'},previous).catch(()=>{});});
+el('cloud-upload').addEventListener('click',()=>{try{const entries=readSaved();el('cloud-upload-text').textContent='Se copiarán '+entries.length+' resultados a '+cloudSession.user.email+'. Los que ya estén guardados no se duplicarán.';el('cloud-upload-dialog').showModal();}catch(e){cloudMessage('No se pudo leer el historial local.');}});
+el('cloud-upload-no').addEventListener('click',()=>el('cloud-upload-dialog').close());
+el('cloud-upload-yes').addEventListener('click',async()=>{const epoch=cloudEpoch,session=cloudSession;el('cloud-upload-dialog').close();el('cloud-upload').disabled=true;try{await uploadEntries(readSaved(),session);if(epoch===cloudEpoch)await refreshCloud();}catch(e){if(epoch===cloudEpoch)cloudMessage(e.message);}finally{el('cloud-upload').disabled=false;}});
+
+</script></body></html>

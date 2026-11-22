@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('app/src/main/assets/calculator.html','utf8');
+const context={};vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('const ids=')[0],context);
+const calc=context.computeLoan;
+const base={mode:'tin',principal:10000,months:60,tin:6,opening:0,upfront:0,monthly:0};
+const near=(a,b,t=1e-9)=>assert(Math.abs(a-b)<t,a+' != '+b);
+near(calc(base).apr,Math.pow(1+.06/12,12)-1);
+near(calc(base).payment,193.3280152942827,1e-8);
+near(calc({...base,tin:0}).total,10000);
+near(calc({...base,mode:'payment',months:1,payment:11000}).apr,Math.pow(1.1,12)-1);
+near(calc({...base,mode:'payment',months:1,payment:9000}).apr,Math.pow(.9,12)-1);
+const r=calc({...base,opening:1,upfront:50,monthly:5});
+assert(r.apr>calc(base).apr);
+let pv=0;for(let k=1;k<=60;k++)pv+=(r.payment+5)/Math.pow(1+r.apr,k/12);near(pv,9850,1e-7);
+for(const change of [{months:0},{months:1.5},{principal:0},{upfront:10000},{tin:-1},{monthly:-1}])assert.throws(()=>calc({...base,...change}));
+near(context.numberInput('10.000,50','importe'),10000.5);assert.throws(()=>context.numberInput('10.000','importe'));
+console.log('Financial tests passed');

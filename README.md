@@ -1,7 +1,54 @@
-# gestfinanc
+# gestfinanc · TAE Carlos 1.2
 
-TAE Carlos: calculadora Android de préstamos con historial local y almacenamiento privado en Supabase.
+Calculadora Android de préstamos con cuotas mensuales iguales, historial local y copia privada opcional en Supabase.
 
-Proyecto Supabase: `zxdmqewbcrtkirzgnqly` (gestfinanc).
+## Instalar y usar
+Descarga [TAE-Carlos-gestfinanc.apk](releases/TAE-Carlos-gestfinanc.apk?raw=true), cópiala al móvil y pulsa **Actualizar** sobre TAE Carlos. Android 8 o posterior. APK de desarrollo firmado con la misma clave que las versiones anteriores.
 
-El repositorio contiene código fuente; nunca debe contener resultados personales, contraseñas ni claves de servicio.
+1. El cálculo y el historial local funcionan sin conexión.
+2. Abre **Mi cuenta · gestfinanc**, crea una cuenta de la app con correo y contraseña y confirma el correo. Después pulsa **Entrar**.
+3. Con sesión iniciada, cada resultado que confirmes guardar se conserva localmente y se copia a Supabase.
+4. Para copiar los cálculos que ya tenías guardados, pulsa **Copiar historial local a mi cuenta** y confirma. No duplica entradas existentes.
+5. **Ver resultados de la nube** recupera tus resultados en otros dispositivos donde entres con la misma cuenta.
+6. Las copias local y de nube son independientes: borrar una no elimina la otra. Si falla la subida, la app conserva la copia local y permite reintentar.
+
+La sesión y la contraseña solo se mantienen en memoria. Al cerrar la actividad debes volver a entrar. Si caduca la sesión, cierra sesión y entra otra vez. No se realiza sincronización en segundo plano.
+
+## Supabase
+Proyecto: [gestfinanc](https://supabase.com/dashboard/project/zxdmqewbcrtkirzgnqly), región eu-west-1.
+Tabla: `public.tae_results`. Esquema exacto aplicado: [database/schema.sql](database/schema.sql).
+
+La clave `sb_publishable_...` del cliente es pública por diseño. **No añadir service_role, contraseñas, claves de firma ni tokens privados al repositorio.**
+
+RLS restringe lectura, inserción y borrado al propietario identificado por Supabase Auth. Sin sesión no se puede acceder a los registros. No se otorgan UPDATE ni TRUNCATE al cliente. Los resultados son instantáneas calculadas en el cliente, no valores certificados por una entidad bancaria.
+
+### Correo de confirmación
+El proyecto tiene registro por correo habilitado y exige confirmación. El envío depende de la configuración y límites de correo de Supabase. Para usuarios ajenos al equipo del proyecto, configura SMTP propio desde Auth antes de distribuir la app. No se han enviado correos reales durante las pruebas.
+
+El enlace de confirmación usa el destino configurado en Supabase Auth. Si tras confirmar termina en localhost o una página que no abre, vuelve a la app e inicia sesión. Para producción debe configurarse una URL de confirmación pública o enlace profundo adecuado.
+
+## Cálculo
+Modos: TIN anual o cuota conocida. Capital, meses, comisión de apertura, gastos iniciales no financiados y gastos mensuales obligatorios.
+Cuotas francesas mensuales constantes; primera cuota al mes; 12 meses iguales por año, no fechas reales.
+TAE: se iguala el capital neto inicial al valor actual de todos los pagos mensuales. Solo la presentación se redondea.
+No cubre carencias, tipos variables, pagos finales distintos ni gastos anuales.
+Referencia: [Banco de España](https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/simuladores/calculo_tae_prestamo_personal.html).
+La app no determina qué gastos pertenecen legalmente a la TAE de cada contrato.
+
+## Compilar
+JDK 17, Android SDK 35, Gradle 8.9 y Android Gradle Plugin 8.7.3.
+Configura ANDROID_HOME y ejecuta:
+```
+gradle assembleDebug lintDebug
+node tests/finance.cjs
+```
+Para generar el wrapper si no tienes configuración de Android Studio: `gradle wrapper --gradle-version 8.9`.
+La primera resolución de dependencias necesita Internet. Firma una versión release propia para distribución comercial.
+
+## Validación de esta entrega
+- Compilación assembleDebug y lintDebug correctas. Firma verificada.
+- Pruebas numéricas, validación de entradas e historial local.
+- Flujos de cuenta y nube probados con respuestas simuladas: subida, lectura, deduplicación, borrado confirmado, error de red y cierre de sesión.
+- RLS probado sobre la base real con dos usuarios temporales en una transacción revertida: aislamiento de lectura/escritura/borrado. No quedan datos de prueba.
+- API REST real rechaza lecturas anónimas (401). Asesor de seguridad de Supabase sin avisos.
+- No probado aún en un móvil físico ni con un registro real y entrega de correo.
