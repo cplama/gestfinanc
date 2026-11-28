@@ -1,4 +1,4 @@
-# gestfinanc · TAE Carlos 1.2
+# gestfinanc · TAE Carlos 1.3
 
 Calculadora Android de préstamos con cuotas mensuales iguales, historial local y copia privada opcional en Supabase.
 
@@ -52,3 +52,7 @@ La primera resolución de dependencias necesita Internet. Firma una versión rel
 - RLS probado sobre la base real con dos usuarios temporales en una transacción revertida: aislamiento de lectura/escritura/borrado. No quedan datos de prueba.
 - API REST real rechaza lecturas anónimas (401). Asesor de seguridad de Supabase sin avisos.
 - No probado aún en un móvil físico ni con un registro real y entrega de correo.
+
+
+## Versión 1.3: base de intereses por días
+Modo mensual por defecto: conserva TIN/12 y 12 pagos por año. Nuevo modo por días: elige base 350/360/365/366 u otro entero (1–1000), intervalo fijo entre cuotas (1–366 días) y número de cuotas. Tipo por periodo = TIN/100 × días/base. La TAE se anualiza separadamente con 365/días periodos por año, no con la base comercial. Con cuota conocida, la base de intereses no interviene y se desactiva. No usa fechas reales ni ajusta por bisiestos. Guardado local y Supabase conservan el modo, intervalo, base y resumen. Las entradas antiguas mantienen su cálculo mensual sin recalcularse. Cambiar la base no garantiza reproducir una oferta bancaria.
