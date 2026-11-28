@@ -1,5 +1,10 @@
 # gestfinanc · TAE Carlos 1.3
 
+## Versión web
+La página web y la app Android usan la misma calculadora y la tabla privada `public.tae_results` de Supabase. Inicia sesión con el mismo correo y contraseña en ambas para ver los resultados guardados en la nube. Los historiales locales de cada navegador/móvil son independientes hasta que inicies sesión y copies los resultados locales.
+
+La web está en `index.html` y se publica con GitHub Pages en https://cplama.github.io/gestfinanc/ cuando Pages esté habilitado para el repositorio. En Supabase Auth, añade esa URL a Redirect URLs y configura Site URL para que los enlaces de confirmación de cuenta vuelvan a la web. La web usa solo la clave publishable; RLS protege cada usuario.
+
 Calculadora Android de préstamos con cuotas mensuales iguales, historial local y copia privada opcional en Supabase.
 
 ## Instalar y usar
