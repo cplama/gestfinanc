@@ -22,7 +22,16 @@ dialog{border:1px solid #a6bdb5;border-radius:20px;padding:22px;width:calc(100% 
 <p class="notice" id="result-assumptions">Estimación para cuotas mensuales iguales, primera cuota dentro de un mes y sin pago final adicional. El contrato puede tener fechas, redondeos o gastos distintos.</p>
 </section>
 <section class="card" id="history" tabindex="-1" hidden><h2>Resultados guardados</h2><p class="help">Guardados solo en este móvil. Borrar datos de la app o desinstalarla elimina el historial.</p><p id="history-status" role="status"></p><div id="saved-list"></div><button class="secondary" type="button" id="close-history">Volver al cálculo</button></section>
-<dialog id="save-dialog" aria-labelledby="save-title"><h2 id="save-title">¿Quieres guardar este resultado?</h2><p id="save-preview"></p><label for="save-bank">¿De qué banco es el préstamo?</label><input id="save-bank" maxlength="150" placeholder="Nombre del banco (opcional)"><label for="save-name">Nombre (opcional)</label><input id="save-name" maxlength="80" placeholder="Ej.: Préstamo del coche"><p id="save-error" class="error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" id="save-yes">Guardar resultado</button><button type="button" class="secondary" id="save-no">Ahora no</button></div></dialog>
+<dialog id="save-dialog" aria-labelledby="save-title"><h2 id="save-title">¿Quieres guardar este resultado?</h2><p id="save-preview"></p><label for="bank-choice">¿De qué banco es el préstamo?</label>
+<select id="bank-choice">
+  <option value="">Sin indicar</option>
+  <option value="new">Añadir un banco…</option>
+</select>
+<div id="new-bank-box" hidden>
+  <label for="save-bank">Nombre del nuevo banco</label>
+  <input id="save-bank" maxlength="150" placeholder="Escribe el nombre del banco">
+</div>
+<p id="bank-status" class="help" role="status" hidden></p><label for="save-name">Nombre (opcional)</label><input id="save-name" maxlength="80" placeholder="Ej.: Préstamo del coche"><p id="save-error" class="error" role="alert" hidden></p><div class="actions"><button type="button" class="secondary" id="save-yes">Guardar resultado</button><button type="button" class="secondary" id="save-no">Ahora no</button></div></dialog>
 <dialog id="cloud-upload-dialog" aria-labelledby="cloud-upload-title"><h2 id="cloud-upload-title">¿Copiar el historial local a tu cuenta?</h2><p id="cloud-upload-text"></p><div class="actions"><button type="button" class="secondary" id="cloud-upload-yes">Copiar resultados</button><button type="button" class="secondary" id="cloud-upload-no">Cancelar</button></div></dialog><dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">¿Borrar este resultado?</h2><p id="delete-name"></p><p id="delete-error" role="alert"></p><div class="actions"><button type="button" class="delete" id="delete-yes">Sí, borrar</button><button type="button" class="secondary" id="delete-no">Cancelar</button></div></dialog>
 <details class="card"><summary>Cómo se calcula</summary><p>La TAE incluye el efecto de las comisiones y los gastos que has indicado, no solo el interés nominal.</p><ul><li>Se recibe el capital una sola vez y se restan los gastos pagados al inicio.</li><li>En modo TIN se usa amortización francesa. Por meses: interés del periodo = TIN / 12. Por días: TIN × días entre cuotas / días del año elegidos (con TIN expresado como tanto por uno).</li><li>Se busca el tipo anual que iguala el importe neto recibido al valor actual de todas las mensualidades y gastos mensuales.</li><li>Por meses se consideran 12 periodos por año; por días, 365 / días entre cuotas para anualizar. La base de intereses es independiente de esa anualización. No se calculan fechas reales ni ajustes por bisiestos. No hay carencia, tipo variable ni pago final distinto.</li><li>Los cálculos mantienen los decimales; los importes se muestran redondeados a céntimos. Las cuotas reales redondeadas pueden cambiar ligeramente la TAE.</li></ul><p class="help">Si conoces la cuota, introduce únicamente la del préstamo y añade los costes mensuales que no estén incluidos. La app no puede comprobar si un gasto debe formar parte de la TAE legal de tu contrato.</p></details>
 <footer>Referencia metodológica: simulador de TAE del Banco de España y anexo I de la Ley 16/2011. App independiente, sin vinculación con el Banco de España. Con sesión iniciada se envía una copia de cada resultado que guardas a tu cuenta privada en Supabase (gestfinanc). Sin sesión, solo se guarda en este móvil. La contraseña y la sesión no se guardan al cerrar la app.</footer>
@@ -108,10 +117,59 @@ function readSaved(){
  if(!Array.isArray(items)||!items.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&x.data&&x.result&&Number.isFinite(x.result.apr)&&Number.isFinite(x.result.principal)&&Array.isArray(x.rows)&&x.rows.every(row=>Array.isArray(row)&&row.length===2&&row.every(v=>typeof v==='string'))))throw Error('Historial no válido');
  return items;
 }
+function updateBankInput() {
+  const adding = el('bank-choice').value === 'new';
+  el('new-bank-box').hidden = !adding;
+  if (adding) el('save-bank').focus();
+}
+el('bank-choice').addEventListener('change', updateBankInput);
+
+async function loadBankChoices(draft) {
+  const select = el('bank-choice');
+  const status = el('bank-status');
+  const addOption = new Option('Añadir un banco…', 'new');
+  select.replaceChildren(new Option('Sin indicar', ''), addOption);
+  el('new-bank-box').hidden = true;
+  status.hidden = true;
+  const names = new Map();
+  function addNames(values) {
+    for (const value of values) {
+      if (typeof value !== 'string' || !value.trim()) continue;
+      const name = value.trim();
+      const key = name.toLocaleLowerCase('es');
+      if (!names.has(key)) names.set(key, name);
+    }
+    const selected = select.value;
+    const options = [...names.values()].sort((a, b) => a.localeCompare(b, 'es'));
+    select.replaceChildren(new Option('Sin indicar', ''),
+      ...options.map(name => new Option(name, 'bank:' + name)), addOption);
+    select.value = selected;
+  }
+  try { addNames(readSaved().map(entry => entry.data.banco)); } catch {}
+  const session = cloudSession;
+  if (!session) return;
+  status.textContent = 'Consultando tus bancos…';
+  status.hidden = false;
+  try {
+    for (let offset = 0; ; offset += 100) {
+      const banks = await cloudRequest('/rest/v1/bancos?select=nombre&order=nombre,id&limit=100&offset=' + offset, {}, session);
+      if (pendingSave !== draft || cloudSession !== session) return;
+      addNames(banks.map(bank => bank.nombre));
+      if (banks.length < 100) break;
+    }
+    status.hidden = true;
+  } catch {
+    if (pendingSave === draft && cloudSession === session) {
+      status.textContent = 'No se pudieron cargar los bancos de tu cuenta. Puedes elegir un banco local o añadir uno.';
+    }
+  }
+}
+
 function offerSave(data,result,rows){
  pendingSave={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),date:new Date().toISOString(),data:{...data},result:{...result},rows:rows.map(x=>[...x])};
  el('save-bank').value='';el('save-name').value='';el('save-error').hidden=true;el('save-yes').disabled=false;
  el('save-preview').textContent=euro(data.principal)+' · '+termLabel(data)+' · TAE '+percent(result.apr)+(cloudSession?' · Se guardará en este móvil y en tu cuenta.':' · Se guardará solo en este móvil.');
+ loadBankChoices(pendingSave);
  el('save-dialog').showModal();
 }
 function historyCount(){try{el('open-history').textContent='Resultados guardados ('+readSaved().length+')';}catch(e){el('open-history').textContent='Consultar historial';}}
@@ -134,7 +192,14 @@ el('save-yes').addEventListener('click',()=>{
  if(!pendingSave)return;
  try{
   const saved=readSaved();const entry={...pendingSave,name:el('save-name').value.trim()||'Préstamo · '+euro(pendingSave.data.principal)};
-  const banco = el('save-bank').value.trim();
+  const choice = el('bank-choice').value;
+  const banco = choice === 'new' ? el('save-bank').value.trim() : choice.slice(5);
+  if (choice === 'new' && !banco) {
+    el('save-error').textContent = 'Escribe el nombre del banco.';
+    el('save-error').hidden = false;
+    el('save-bank').focus();
+    return;
+  }
   if (banco) {
     entry.data.banco = banco;
     entry.rows.unshift(['Banco', banco]);
