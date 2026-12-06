@@ -1,4 +1,4 @@
-# gestfinanc · TAE Carlos 1.3
+# gestfinanc · TAE Carlos 1.6
 
 ## Versión web
 La página web y la app Android usan la misma calculadora y la tabla privada `public.tae_results` de Supabase. Inicia sesión con el mismo correo y contraseña en ambas para ver los resultados guardados en la nube. Los historiales locales de cada navegador/móvil son independientes hasta que inicies sesión y copies los resultados locales.
@@ -14,10 +14,10 @@ Descarga [TAE-Carlos-gestfinanc.apk](releases/TAE-Carlos-gestfinanc.apk?raw=true
 2. Abre **Mi cuenta · gestfinanc**, crea una cuenta de la app con correo y contraseña y confirma el correo. Después pulsa **Entrar**.
 3. Con sesión iniciada, cada resultado que confirmes guardar se conserva localmente y se copia a Supabase.
 4. Para copiar los cálculos que ya tenías guardados, pulsa **Copiar historial local a mi cuenta** y confirma. No duplica entradas existentes.
-5. **Ver resultados de la nube** recupera tus resultados en otros dispositivos donde entres con la misma cuenta.
-6. Las copias local y de nube son independientes: borrar una no elimina la otra. Si falla la subida, la app conserva la copia local y permite reintentar.
+5. **Resultados guardados** muestra el historial de la cuenta en ambos dispositivos. Guardar o borrar sin conexión deja una operación pendiente para el próximo acceso a Internet.
+6. La sesión se conserva en el dispositivo y se renueva automáticamente. Cerrar sesión separa el historial de esa cuenta del historial local.
 
-La sesión y la contraseña solo se mantienen en memoria. Al cerrar la actividad debes volver a entrar. Si caduca la sesión, cierra sesión y entra otra vez. No se realiza sincronización en segundo plano.
+La sincronización se activa al guardar, abrir, volver a la pantalla o recuperar Internet y cada 30 segundos mientras está visible. Android también solicita trabajo periódico con red en segundo plano. El sistema decide cuándo ejecutarlo según batería y conectividad.
 
 ## Supabase
 Proyecto: [gestfinanc](https://supabase.com/dashboard/project/zxdmqewbcrtkirzgnqly), región eu-west-1.
