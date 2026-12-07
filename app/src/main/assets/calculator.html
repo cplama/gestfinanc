@@ -118,6 +118,7 @@ function readLocal(key = STORAGE_KEY){
  return items;
 }
 const SESSION_KEY = 'carlos.tae.session.v1';
+const LAST_EMAIL_KEY = 'carlos.tae.last-email.v1';
 function accountKeys(user) {
   const prefix = 'carlos.tae.account.' + user.id + '.';
   return {cache: prefix + 'cache', queue: prefix + 'op.'};
@@ -251,6 +252,10 @@ const CLOUD_KEY='sb_publishable_VZlHec398lGbKh58L0ljxA_HpzcYJ83';
 let cloudSession=null,cloudEpoch=0,cloudBusy=false;
 function cloudMessage(message){el('cloud-status').textContent=message;}
 function setCloudSession(session){
+ if(typeof session?.user?.email==='string' && session.user.email){
+   el('cloud-email').value=session.user.email;
+   try{localStorage.setItem(LAST_EMAIL_KEY,session.user.email);}catch{}
+ }
  pendingDelete=null;
  el('delete-dialog').close();
  el('save-dialog').close();
@@ -354,6 +359,7 @@ el('cloud-upload').addEventListener('click',()=>{try{const entries=readLocal();e
 el('cloud-upload-no').addEventListener('click',()=>el('cloud-upload-dialog').close());
 el('cloud-upload-yes').addEventListener('click',async()=>{const epoch=cloudEpoch,session=cloudSession;el('cloud-upload-dialog').close();el('cloud-upload').disabled=true;try{for(const entry of readLocal()) changeHistory(entry.id,entry);if(epoch===cloudEpoch)await sync();}catch(e){if(epoch===cloudEpoch)cloudMessage(e.message);}finally{el('cloud-upload').disabled=false;}});
 
+try{el('cloud-email').value=localStorage.getItem(LAST_EMAIL_KEY)||'';}catch{}
 const initial = storedSession();
 if (initial) setCloudSession(initial);
 historyCount();
