@@ -6,8 +6,8 @@ dialog{border:1px solid #a6bdb5;border-radius:20px;padding:22px;width:calc(100% 
 <div class="eyebrow">CARLOS · FINANZAS</div><h1>Tu préstamo,<br>en números.</h1><p class="sub">Calcula su TAE y lo que pagarás en total. Cálculo sin conexión. Historial en la nube opcional.</p>
 <p class="help" role="status" id="sync-status"></p><button type="button" class="secondary" id="open-history">Resultados guardados (0)</button><details class="card" id="cloud-panel"><summary>Mi cuenta · gestfinanc</summary><p class="help">Inicia sesión para guardar una copia privada en Supabase. Sin sesión, los resultados se guardan solo en este móvil.</p><div id="cloud-login"><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="username"><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password"><div class="actions"><button type="button" class="secondary" id="cloud-signin">Entrar</button><button type="button" class="secondary" id="cloud-signup">Crear cuenta</button></div><p class="help">Al crear cuenta, confirma el correo y vuelve aquí para entrar. No usamos la contraseña de tu cuenta de Supabase: es una cuenta propia de esta app.</p></div><p id="cloud-status" role="status"></p><div id="cloud-actions" hidden><div class="actions"><button type="button" class="secondary" id="cloud-refresh">Sincronizar ahora</button><button type="button" class="secondary" id="cloud-upload">Copiar historial local a mi cuenta</button><button type="button" class="secondary" id="cloud-signout">Cerrar sesión</button></div><p class="help">Al borrar un resultado de tu cuenta se borrará también en tus otros dispositivos.</p></div><div id="cloud-list"></div></details><form id="form" novalidate><section class="card"><h2>Datos del préstamo</h2>
 <label for="mode">¿Qué dato tienes?</label><select id="mode"><option value="tin">Conozco el TIN anual</option><option value="payment">Conozco la cuota</option></select>
-<label for="timing">Cómo contar el plazo</label><select id="timing"><option value="monthly">Meses iguales (cálculo habitual)</option><option value="days">Por días entre cuotas</option><option value="dated">Una sola cuota entre dos fechas</option></select>
-<div id="dates-box" hidden><label for="start-date">Fecha inicial del préstamo</label><input id="start-date" type="date">
+<label for="timing">Cómo contar el plazo</label><select id="timing"><option value="monthly">Meses iguales (cálculo habitual)</option><option value="days">Por días entre cuotas</option><option value="calendar">Mensual por día de cobro</option><option value="dated">Una sola cuota entre dos fechas</option></select>
+<div id="calendar-box" hidden><label for="origin">Fecha de entrega del préstamo</label><input type="date" id="origin"><label for="due">Día de cobro de cada mes (1 a 31)</label><input id="due" inputmode="numeric" placeholder="Ej. 15"><p class="help">El primer cobro será el siguiente día elegido tras la entrega. Si ese día no existe, se usará el último del mes.</p></div><div id="dates-box" hidden><label for="start-date">Fecha inicial del préstamo</label><input id="start-date" type="date">
 <label for="end-date">Fecha final de pago</label><input id="end-date" type="date"></div><div id="days-box" hidden><label for="year-base">Días del año para calcular intereses</label><select id="year-base"><option value="350">350 días</option><option value="360">360 días (año comercial)</option><option value="365" selected>365 días</option><option value="366">366 días</option><option value="custom">Otro valor</option></select><div id="custom-base-box" hidden><label for="custom-base">Días del año (valor personalizado)</label><input id="custom-base" inputmode="numeric" placeholder="Ej.: 364"></div><div id="interval-box"><label for="period-days">Días entre cuotas</label><input id="period-days" inputmode="numeric" value="30"></div><p class="help" id="days-help">La primera cuota se paga tras esos días y las demás al mismo intervalo. El interés de cada periodo es TIN × días / base elegida. La TAE estimada se anualiza con 365 días, no con 350 o 360. No se ajusta por calendario ni años bisiestos.</p></div><label for="principal">Importe del préstamo (€)</label><input id="principal" inputmode="decimal" placeholder="Ej.: 10000" autocomplete="off"><div class="help">Capital antes de gastos. Escribe sin separadores de miles: 10000,50.</div>
 <div class="row"><div><label for="months" id="period-count-label">Plazo en meses</label><input id="months" inputmode="numeric" placeholder="Ej.: 60" autocomplete="off"></div><div id="tin-box"><label for="tin">TIN anual (%)</label><input id="tin" inputmode="decimal" placeholder="Ej.: 6" autocomplete="off"></div><div id="payment-box" hidden><label for="payment">Cuota del préstamo (€)</label><input id="payment" inputmode="decimal" placeholder="Ej.: 193,33" autocomplete="off"></div></div>
 <p class="help" id="mode-help">Tipo fijo y cuotas mensuales constantes. 5 años son 60 meses.</p>
@@ -49,13 +49,29 @@ function numberInput(raw,label,optional=false){
  if(!/^\d+(\.\d+)?$/.test(s))throw Error('Revisa '+label+'. Introduce un número positivo.');
  const n=Number(s);if(!Number.isFinite(n))throw Error('Revisa '+label+'.');return n;
 }
+function schedule(start,day,count){
+ const t=Date.parse(start+'T00:00:00Z'),date=new Date(t);
+ if(!Number.isFinite(t)||date.getUTCFullYear()<1000||date.getUTCFullYear()>9949||date.toISOString().slice(0,10)!==start)throw Error('Revisa la fecha de entrega.');
+ if(!Number.isInteger(day)||day<1||day>31)throw Error('Elige un día de cobro del 1 al 31.');
+ if(!Number.isInteger(count)||count<1||count>600)throw Error('Introduce de 1 a 600 cuotas.');
+ const y=date.getUTCFullYear(),out=[];
+ let prev=t;
+ for(let m=date.getUTCMonth();out.length<count;m++){
+  const end=Math.min(Date.UTC(y,m,day),Date.UTC(y,m+1,0));
+  if(end<=t)continue;
+  out.push({date:new Date(end).toISOString().slice(0,10),days:(end-prev)/86400000,total:(end-t)/86400000});
+  prev=end;
+ }
+ return out;
+}
 function computeLoan(d){
  const {principal:p,months:n,tin,opening,upfront,monthly,mode}=d;
  const timing=d.timing||'monthly';if(!['monthly','days'].includes(timing))throw Error('Selecciona cómo contar el plazo.');
  const byDays=timing==='days',periodDays=byDays?d.periodDays:null,yearBase=byDays&&mode==='tin'?d.yearBase:null;
  if(byDays&&(!Number.isInteger(periodDays)||periodDays<1||(!d.startDate && periodDays>366)))throw Error('Los días entre cuotas deben ser un entero entre 1 y 366.');
  if(byDays&&mode==='tin'&&(!Number.isInteger(yearBase)||yearBase<1||yearBase>1000))throw Error('La base anual de intereses debe ser un entero entre 1 y 1000 días.');
- const periodsPerYear=byDays?365/periodDays:12;
+ const plan=d.dueDay!=null?schedule(d.startDate,d.dueDay,d.months):null;
+ const periodsPerYear=plan?365:byDays?365/periodDays:12;
  if(!Number.isFinite(p)||p<=0||p>1e9)throw Error('El importe debe ser mayor que 0 y no superar 1.000 millones de euros.');
  if(!Number.isInteger(n)||n<1||n>600)throw Error('Introduce entre 1 y 600 cuotas, sin decimales.');
  if(!['tin','payment'].includes(mode))throw Error('Selecciona un modo de cálculo.');
@@ -67,10 +83,15 @@ function computeLoan(d){
  if(mode==='tin'){
   if(!Number.isFinite(tin)||tin<0||tin>100)throw Error('El TIN debe estar entre 0 y 100 %.');
   const r=byDays?tin/100*periodDays/yearBase:tin/1200;payment=r===0?p/n:p*r/(-Math.expm1(-n*Math.log1p(r)));
+  if(plan){
+   let discount=1,sum=0;
+   for(const item of plan){discount/=1+tin/100*item.days/yearBase;sum+=discount;}
+   payment=p/sum;
+  }
  }else{payment=d.payment;if(!Number.isFinite(payment)||payment<=0||payment>1e9)throw Error('Introduce una cuota mensual válida, mayor que 0.');}
  const cash=payment+monthly;
  // x = log(1 + effective rate per payment period).
- const pv=x=>{let sum=0;for(let k=1;k<=n;k++)sum+=cash*Math.exp(-x*k);return sum;};
+ const pv=x=>{let sum=0;for(let k=1;k<=n;k++)sum+=cash*Math.exp(-x*(plan?plan[k-1].total:k));return sum;};
  let lo=-40,hi=40;
  if(pv(lo)<net||pv(hi)>net)throw Error('Los datos dan un tipo fuera del rango de cálculo. Revísalos.');
  for(let i=0;i<180;i++){const mid=(lo+hi)/2;if(pv(mid)>net)lo=mid;else hi=mid;}
@@ -85,9 +106,11 @@ const euro=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).f
 const percent=n=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n*100)+' %';
 function invalidate(){el('result').hidden=true;el('error').hidden=true;}
 function updateTiming(){
+ const calendar=el('timing').value==='calendar';
  const dated = el('timing').value === 'dated';
  el('dates-box').hidden = !dated;
- el('interval-box').hidden = dated;
+ el('interval-box').hidden = dated||calendar;
+ el('calendar-box').hidden=!calendar;
  el('months').parentElement.hidden = dated;
  const byDays=el('timing').value!=='monthly',known=el('mode').value==='payment';
  el('days-box').hidden=!byDays;el('custom-base-box').hidden=el('year-base').value!=='custom';el('year-base').disabled=known;el('custom-base').disabled=known;
@@ -97,6 +120,9 @@ function updateTiming(){
  if (dated) {
    el('mode-help').textContent = 'Una sola cuota en la fecha final.';
    el('days-help').textContent = 'Se cuentan los días naturales transcurridos desde la fecha inicial. La TAE se anualiza con 365 días.';
+ } else if(calendar){
+  el('mode-help').textContent='Cuotas mensuales iguales con días reales entre cobros.';
+  el('days-help').textContent=(known?'La cuota conocida determina los pagos.':'Intereses según los días reales y la base seleccionada.')+' TAE estimada sobre 365 días.';
  } else if(byDays)el('mode-help').textContent='Cuotas constantes cada '+el('period-days').value+' días. Introduce el número de cuotas, no meses.';
  invalidate();
 }
@@ -107,8 +133,9 @@ function elapsedDays(start, end) {
  if (!Number.isInteger(days) || days < 1) throw Error('La fecha final debe ser posterior a la inicial.');
  return days;
 }
-for (const id of ['start-date', 'end-date']) el(id).addEventListener('input', invalidate);
+for (const id of ['start-date', 'end-date','origin','due']) el(id).addEventListener('input', invalidate);
 function termLabel(d){
+ if(d.dueDay)return d.months+' cuotas · día '+d.dueDay+' · desde '+d.startDate.split('-').reverse().join('/');
  if (d.startDate && d.endDate) {
    const format = iso => iso.split('-').reverse().join('/');
    return '1 cuota del ' + format(d.startDate) + ' al ' + format(d.endDate) + ' (' + d.periodDays + ' días)';
@@ -120,15 +147,25 @@ ids.forEach(id=>el(id).addEventListener('input',invalidate));
 el('form').addEventListener('submit',event=>{event.preventDefault();invalidate();try{
  const mode=el('mode').value;
  const d={mode,principal:numberInput(el('principal').value,'el importe'),months:el('timing').value==='dated'?1:numberInput(el('months').value,'el plazo'),tin:mode==='tin'?numberInput(el('tin').value,'el TIN'):0,payment:mode==='payment'?numberInput(el('payment').value,'la cuota'):0,opening:numberInput(el('opening').value,'la comisión',true),upfront:numberInput(el('upfront').value,'los gastos iniciales',true),monthly:numberInput(el('monthly').value,'los gastos mensuales',true)};
+ const calendar=el('timing').value==='calendar';
  const dated = el('timing').value === 'dated';
- d.timing = dated ? 'days' : el('timing').value;
+ let plan;
+ if(calendar){
+  d.startDate=el('origin').value;
+  d.dueDay=numberInput(el('due').value,'el día de cobro');
+  plan=schedule(d.startDate,d.dueDay,d.months);
+ }
+ d.timing = calendar||dated ? 'days' : el('timing').value;
  if (dated) {
    d.startDate = el('start-date').value;
    d.endDate = el('end-date').value;
  }
- if(d.timing==='days'){d.periodDays=dated?elapsedDays(d.startDate,d.endDate):numberInput(el('period-days').value,'los días entre cuotas');d.yearBase=mode==='tin'?numberInput(el('year-base').value==='custom'?el('custom-base').value:el('year-base').value,'la base anual'):null;}
- const r=computeLoan(d);el('apr-title').textContent=d.timing==='days'?'TAE estimada · año de 365 días':'TAE estimada';el('result-assumptions').textContent=dated?'Pago único en la fecha final. Se cuenta el día de pago y se excluye el día inicial.':d.timing==='days'?'Estimación con cuotas iguales cada '+d.periodDays+' días y primera cuota al final del primer periodo. No contempla fechas reales ni bisiestos. El resultado no certifica la TAE contractual.':'Estimación por meses iguales, primera cuota dentro de un mes. El contrato puede tener fechas, redondeos o gastos distintos.';el('apr').textContent=percent(r.apr);
+ if(d.timing==='days'){d.periodDays=calendar?plan[0].days:dated?elapsedDays(d.startDate,d.endDate):numberInput(el('period-days').value,'los días entre cuotas');d.yearBase=mode==='tin'?numberInput(el('year-base').value==='custom'?el('custom-base').value:el('year-base').value,'la base anual'):null;}
+ const r=computeLoan(d);el('apr-title').textContent=d.timing==='days'?'TAE estimada · año de 365 días':'TAE estimada';el('result-assumptions').textContent=calendar?'Días naturales entre cobros, sin ajustar festivos. TAE estimada sobre 365 días.':dated?'Pago único en la fecha final. Se cuenta el día de pago y se excluye el día inicial.':d.timing==='days'?'Estimación con cuotas iguales cada '+d.periodDays+' días y primera cuota al final del primer periodo. No contempla fechas reales ni bisiestos. El resultado no certifica la TAE contractual.':'Estimación por meses iguales, primera cuota dentro de un mes. El contrato puede tener fechas, redondeos o gastos distintos.';el('apr').textContent=percent(r.apr);
  const rows=[['Cuota del préstamo',euro(r.payment)],[d.timing==='days'?(dated?'Pago único con gastos':'Pago por periodo con gastos'):'Pago mensual con gastos',euro(r.cash)],['Número de cuotas',String(r.months)],['Gastos al inicio',euro(r.fees)],['Importe neto recibido',euro(r.net)],[mode==='tin'?'Intereses totales':'Cuotas menos capital',euro(r.interest)],['Gastos periódicos acumulados',euro(r.monthlyTotal)],['Total pagado, incluidos gastos',euro(r.total)],['Coste sobre el capital',euro(r.cost)]];
+ if(calendar){
+  for(const [i,item] of plan.entries())rows.push(['Cuota '+(i+1),item.date.split('-').reverse().join('/')+' · '+item.days+' días']);
+ }
  rows.unshift(['Plazo',termLabel(d)],['Base de intereses',d.timing==='days'?(mode==='tin'?d.yearBase+' días':'No interviene con cuota conocida'):'TIN / 12'],['Anualización de la TAE',d.timing==='days'?'365 días':'12 meses iguales']);
  el('summary').replaceChildren();for(const [k,v] of rows){const row=document.createElement('div');row.className='kv';const label=document.createElement('span'),value=document.createElement('strong');label.textContent=k;value.textContent=v;row.append(label,value);el('summary').append(row);}
  const fraction=Math.min(100,Math.max(0,r.principal/r.total*100));el('principal-bar').style.width=fraction+'%';el('cost-bar').style.width=(100-fraction)+'%';el('negative').hidden=r.apr>=0;el('result').hidden=false;el('result').focus();el('result').scrollIntoView({behavior:'smooth',block:'start'}); offerSave(d,r,rows);
